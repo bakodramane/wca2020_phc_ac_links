@@ -1,0 +1,37 @@
+modalities:
+  - code: AM_IN_PHC
+    label: Agricultural Module (AM) in PHC
+    definition: Inclusion of agriculture-related variables (crop, livestock, etc.) in the PHC
+  - code: MA_CORE_IN_PHC
+    label: Modular Approach (MA) with Core Module (CM) in PHC
+    definition: Inclusion of the core module of the AC in the PHC
+  - code: AC_PHC_JOINT
+    label: Agricultural Census (AC) and PHC jointly conducted
+    definition: AC completely combined with PHC
+  - code: SHARED_EA_CARTO
+    label: Shared Enumeration Areas (EAs) / Cartographic Infrastructure
+    definition: AC and PHC shared Enumeration Areas (EAs) and/or Cartographic Infrastructure
+  - code: PHC_HH_LIST
+    label: Use of households list from PHC for AC
+    definition: List of households from PHC used for AC
+  - code: COMMON_CONCEPTS
+    label: Use of common concepts only
+    definition: Use of common concepts only
+  - code: NO_LINKAGE
+    label: No linking or coordination
+    definition: No linking or coordination
+  - code: NOT_REPORTED
+    label: Not reported (no information available)
+    definition: Not reported (no information available)
+mr_types:
+  AC_MR: Agricultural census (standalone or combined with a PHC)
+  PHC_AM_MR: PHC with agricultural module (not an agricultural census)
+precedence:
+  - AC_PHC_JOINT
+  - MA_CORE_IN_PHC
+  - AM_IN_PHC
+  - PHC_HH_LIST
+  - SHARED_EA_CARTO
+  - COMMON_CONCEPTS
+  - NO_LINKAGE
+  - NOT_REPORTED
