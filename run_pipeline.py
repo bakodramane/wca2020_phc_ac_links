@@ -27,6 +27,11 @@ def main() -> None:
     if args.pilot: extraction_args += ["--limit", str(args.pilot)]
     run("05_extract_linkage.py", *extraction_args)
     if not args.pilot:
+        run("09_normalize_extracted.py")
+        run("06_assemble.py")
+        # Preserve and apply reviewer annotations, then rebuild all derived
+        # deliverables from the reviewed rows.
+        run("08_merge_review.py")
         run("06_assemble.py")
         run("07_build_dashboard.py")
 

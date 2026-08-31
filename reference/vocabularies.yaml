@@ -9,8 +9,11 @@ modalities:
     label: Agricultural Census (AC) and PHC jointly conducted
     definition: AC completely combined with PHC
   - code: SHARED_EA_CARTO
-    label: Shared Enumeration Areas (EAs) / Cartographic Infrastructure
-    definition: AC and PHC shared Enumeration Areas (EAs) and/or Cartographic Infrastructure
+    label: AC and PHC shared Enumeration Areas (EAs), Cartographic Infrastructure, coordination body (e.g. census bureau), human resources and other materials
+    definition: AC and PHC shared Enumeration Areas (EAs), cartographic infrastructure, coordination body, human resources and/or other materials
+  - code: LINKED_MICRODATA
+    label: Linking of PHC and AC microdata
+    definition: Inclusion of unit-level information in one census from the other
   - code: PHC_HH_LIST
     label: Use of households list from PHC for AC
     definition: List of households from PHC used for AC
@@ -23,13 +26,18 @@ modalities:
   - code: NOT_REPORTED
     label: Not reported (no information available)
     definition: Not reported (no information available)
+  - code: MULTI_MODALITY_COMBINATION
+    label: Combination of multiple linkage modalities
+    definition: Two or more applicable linkage modalities are reported for the same metadata review; component codes remain in linkage_modalities.
 mr_types:
   AC_MR: Agricultural census (standalone or combined with a PHC)
   PHC_AM_MR: PHC with agricultural module (not an agricultural census)
 precedence:
+  - MULTI_MODALITY_COMBINATION
   - AC_PHC_JOINT
   - MA_CORE_IN_PHC
   - AM_IN_PHC
+  - LINKED_MICRODATA
   - PHC_HH_LIST
   - SHARED_EA_CARTO
   - COMMON_CONCEPTS

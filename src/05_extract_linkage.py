@@ -10,10 +10,14 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from common import ROOT, artifact_stem, clean_text, read_csv, section_for_position, split_sentences
-from schema import LinkageExtraction, MODALITY_CODES, PRECEDENCE
+from dotenv import load_dotenv
 
-PROMPT_VERSION = "v1.0.0"
+from common import ROOT, artifact_stem, clean_text, read_csv, section_for_position, split_sentences
+from schema import LinkageExtraction, MODALITY_CODES, PRECEDENCE, MODALITY_LABELS, PRIMARY_COMBINATION_CODE
+
+load_dotenv(ROOT / ".env")
+
+PROMPT_VERSION = "v1.1.0"
 KEY_RE = re.compile(r"population and housing census|population and household census|population inter[- ]census|population census|housing census|household census|\bphc\b|census of population|\bpic\b", re.I)
 REVIEWED_DECISIONS = {x["source_file"]: x for x in read_csv(ROOT / "reference" / "reviewed_linkage_decisions.csv")}
 
@@ -64,6 +68,42 @@ def _sentence_hits(text: str, pattern: str) -> list[tuple[int, str]]:
     return hits
 
 
+def _canonical_codes(raw_codes: list[str]) -> list[str]:
+    codes = [x for x in PRECEDENCE if x in raw_codes]
+    if "NO_LINKAGE" in codes:
+        return ["NO_LINKAGE"]
+    if "NOT_REPORTED" in codes:
+        return ["NOT_REPORTED"]
+    if "COMMON_CONCEPTS" in codes and len(codes) > 1:
+        codes.remove("COMMON_CONCEPTS")
+    return codes or ["NOT_REPORTED"]
+
+
+def _canonical_quote(codes: list[str], model_quote: str, text: str) -> str:
+    if codes == ["NOT_REPORTED"]:
+        return "NR"
+    if model_quote and model_quote != "NR" and model_quote in text:
+        return model_quote[:400]
+    patterns = {
+        "AC_PHC_JOINT": r"jointly|simultaneously|in conjunction with|combined with|together with",
+        "MA_CORE_IN_PHC": r"core module.*(?:population|housing|household).*census|(?:population|housing|household).*census.*core module",
+        "AM_IN_PHC": r"(?:agricultural|agriculture).*module.*(?:population|housing|household).*census|(?:population|housing|household).*census.*(?:agricultural|agriculture).*module",
+        "LINKED_MICRODATA": r"microdata|unit[- ]level|updated based on (?:information|info) provided by|individual records",
+        "PHC_HH_LIST": r"(?:population|housing|household|PC|PHC).*?(?:household|family).*?(?:list|listing|frame)|(?:list|listing|frame).*?(?:PC|PHC|population|housing|household)",
+        "SHARED_EA_CARTO": r"enumeration area|\bEA\b|\bEDs?\b.*?(?:PHC|population|housing|census)|cartograph|frame.*?(?:population|housing|household)|(?:population|housing|household).*?frame|census bureau|human resources|materials|resources",
+        "COMMON_CONCEPTS": r"common concepts|shared concepts|common definitions|shared definitions|common classifications|shared classifications|concept of household|household.*?concept",
+        "NO_LINKAGE": r"no direct linkage|no relationship|no coordination|not linked|without linkage|without coordination",
+    }
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    relation = next((i for i, line in enumerate(lines) if re.search(r"relation to other censuses", line, re.I)), -1)
+    ordered = lines[relation + 1:] + lines[:relation + 1] if relation >= 0 else lines
+    for code in codes:
+        for line in ordered:
+            if re.search(patterns[code], line, re.I):
+                return line[:400]
+    return "NR"
+
+
 def _linkage(text: str) -> tuple[list[str], str, str, str, str, str, str, bool]:
     # Do not let the MR title itself become evidence for a linkage modality.
     full_body = text.split("\n", 1)[1] if "\n" in text else text
@@ -99,6 +139,7 @@ def _linkage(text: str) -> tuple[list[str], str, str, str, str, str, str, bool]:
     add("AC_PHC_JOINT", r"(?:agricultural|farm|AC|census).*?(?:jointly|simultaneously|in conjunction with|combined with|together with).*?(?:population|housing|household).*?census|(?:population|housing|household).*?census.*?(?:jointly|simultaneously|in conjunction with|combined with|together with).*?(?:agricultural|farm).*?census")
     add("MA_CORE_IN_PHC", r"core module.*?(?:included|integrated|incorporated|within|inside|part of|in)\s+(?:the\s+)?(?:population|housing|household).*?(?:census|\bphc\b)|(?:population|housing|household).*?(?:census|\bphc\b).*?(?:included|integrated|incorporated).*?core module")
     add("AM_IN_PHC", r"(?:agricultural|agriculture).*?module.*?(?:(?:population|housing|household).*?census|\bphc\b)|(?:(?:population|housing|household).*?census|\bphc\b).*?(?:agricultural|agriculture).*?module")
+    add("LINKED_MICRODATA", r"(?:link(?:ed|ing)?|integrat(?:ed|ion)|match(?:ed|ing)?)\s+(?:of\s+)?(?:the\s+)?(?:PHC\s+and\s+AC|population.*?census.*?and.*?agricultural.*?census).*?microdata|microdata.*?(?:link(?:ed|ing)?|integrat(?:ed|ion)|match(?:ed|ing)?)|unit[- ]level information.*?(?:census|PHC|AC)")
     add("PHC_HH_LIST", r"(?:population|housing|household).*?(?:census|\bphc\b).*?(?:household|farm|holding).*?(?:list|listing|frame)|(?:list|listing|frame).*?(?:from|of).*?(?:population|housing|household).*?(?:census|\bphc\b)")
     add("SHARED_EA_CARTO", r"(?:shared|common|same).*?(?:enumeration area|\bea\b|cartograph)|(?:enumeration area|\bea\b|cartograph).*?(?:shared|common|same).*?(?:population|housing|household).*?(?:census|\bphc\b)")
     add("SHARED_EA_CARTO", r"(?:enumeration area|\bea\b|cartograph).*?(?:provided|prepared|developed|used|from).*?(?:population|housing|household).*?(?:census|\bphc\b)|(?:population|housing|household).*?(?:census|\bphc\b).*?(?:provided|prepared|developed|used).*?(?:enumeration area|\bea\b|cartograph)")
@@ -126,7 +167,7 @@ def _linkage(text: str) -> tuple[list[str], str, str, str, str, str, str, bool]:
     # Explicit negation is distinct from silence.
     add("NO_LINKAGE", r"(?:no|without)\s+(?:link(?:age|ing)?|coordination|relationship|relation)\s+(?:with|to|between)|no relationship with other censuses|not coordinated|not linked", require_phc=False)
 
-    if not any(x in evidence for x in ("AC_PHC_JOINT", "MA_CORE_IN_PHC", "AM_IN_PHC", "PHC_HH_LIST", "SHARED_EA_CARTO", "NO_LINKAGE")):
+    if not any(x in evidence for x in ("AC_PHC_JOINT", "MA_CORE_IN_PHC", "AM_IN_PHC", "LINKED_MICRODATA", "PHC_HH_LIST", "SHARED_EA_CARTO", "NO_LINKAGE")):
         add("COMMON_CONCEPTS", r"common concepts|shared concepts|common definitions|shared definitions|common classifications|shared classifications")
 
     if not evidence:
@@ -192,7 +233,7 @@ def extract_llm(text: str, candidates: dict, model: str) -> dict:
     client = OpenAI()
     prompt = (ROOT / "src" / "prompts" / "linkage_extraction_v1.md").read_text(encoding="utf-8")
     response = client.beta.chat.completions.parse(
-        model=model, temperature=0,
+        model=model,
         messages=[{"role": "system", "content": prompt}, {"role": "user", "content": json.dumps({"text": text, "candidates": candidates}, ensure_ascii=False)}],
         response_format=LinkageExtraction,
     )
@@ -265,7 +306,7 @@ def main() -> None:
                        "extraction_run_id": run_id, "extraction_timestamp_utc": timestamp,
                        "source_char_count": len(text), "manual_review_status": "pending"})
         # The deterministic headline fields are set here, not by the model.
-        result["linkage_modalities"] = [x for x in PRECEDENCE if x in result["linkage_modalities"]]
+        result["linkage_modalities"] = _canonical_codes(result["linkage_modalities"])
         if not result["linkage_modalities"] or any(x not in MODALITY_CODES for x in result["linkage_modalities"]):
             raise SystemExit(f"Out-of-vocabulary/empty modalities for {source_file}")
         try:
@@ -273,8 +314,12 @@ def main() -> None:
         except ValidationError as exc:
             raise SystemExit(f"Schema validation failed for {source_file}: {exc}")
         result.update(parsed.model_dump())
-        result["linkage_modality_primary"] = result["linkage_modalities"][min(range(len(result["linkage_modalities"])), key=lambda i: PRECEDENCE.index(result["linkage_modalities"][i]))]
-        result["linkage_modality_primary_label"] = {"AM_IN_PHC": "Agricultural Module (AM) in PHC", "MA_CORE_IN_PHC": "Modular Approach (MA) with Core Module (CM) in PHC", "AC_PHC_JOINT": "Agricultural Census (AC) and PHC jointly conducted", "SHARED_EA_CARTO": "Shared Enumeration Areas (EAs) / Cartographic Infrastructure", "PHC_HH_LIST": "Use of households list from PHC for AC", "COMMON_CONCEPTS": "Use of common concepts only", "NO_LINKAGE": "No linking or coordination", "NOT_REPORTED": "Not reported (no information available)"}[result["linkage_modality_primary"]]
+        result["linkage_modalities"] = _canonical_codes(result["linkage_modalities"])
+        result["linkage_evidence_quote"] = _canonical_quote(result["linkage_modalities"], result.get("linkage_evidence_quote", "NR"), text)
+        quote_pos = text.find(result["linkage_evidence_quote"]) if result["linkage_evidence_quote"] != "NR" else -1
+        result["linkage_evidence_section"] = section_for_position(sections, quote_pos) if quote_pos >= 0 else "NR"
+        result["linkage_modality_primary"] = PRIMARY_COMBINATION_CODE if len(result["linkage_modalities"]) >= 2 else result["linkage_modalities"][min(range(len(result["linkage_modalities"])), key=lambda i: PRECEDENCE.index(result["linkage_modalities"][i]))]
+        result["linkage_modality_primary_label"] = MODALITY_LABELS[result["linkage_modality_primary"]]
         result["n_modalities"] = len(result["linkage_modalities"])
         (out / f"{key}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.limit or args.only:

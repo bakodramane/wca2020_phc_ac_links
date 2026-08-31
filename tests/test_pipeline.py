@@ -11,8 +11,9 @@ def test_precedence_all_combinations_and_primary():
     assert resolve_primary(["NOT_REPORTED"]) == "NOT_REPORTED"
     assert resolve_primary(["NO_LINKAGE"]) == "NO_LINKAGE"
     ordered = ["AC_PHC_JOINT", "MA_CORE_IN_PHC", "AM_IN_PHC", "PHC_HH_LIST", "SHARED_EA_CARTO", "COMMON_CONCEPTS"]
-    for i, code in enumerate(ordered):
-        assert resolve_primary(ordered[i:]) == code
+    for code in ordered:
+        assert resolve_primary([code]) == code
+    assert resolve_primary(["AM_IN_PHC", "SHARED_EA_CARTO"]) == "MULTI_MODALITY_COMBINATION"
 
 
 def test_mutual_exclusivity_violations_are_detected():

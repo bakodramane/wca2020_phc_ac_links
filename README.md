@@ -11,10 +11,39 @@ Run the full offline, deterministic pilot/extraction with:
 python run_pipeline.py --mode offline
 ```
 
-For the required structured LLM extraction, set `OPENAI_API_KEY` and
-`OPENAI_MODEL`, install the requirements, and run with `--mode llm`. The
+For the required structured LLM extraction, paste the key into the local
+gitignored `.env` file, install the requirements, and run with `--mode llm`:
+
+```text
+OPENAI_API_KEY=your-key-here
+OPENAI_MODEL=gpt-5.6-luna
+```
+
+The pipeline loads `.env` automatically. Alternatively, in PowerShell, set
+the key in the same session that runs Python without printing or committing it:
+
+```powershell
+$key = Read-Host "Paste OpenAI API key" -AsSecureString
+$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+if ([string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)) { throw "OPENAI_API_KEY is empty" }
+python -c "import os; print('key visible:', bool(os.getenv('OPENAI_API_KEY')))"
+$env:OPENAI_MODEL = "gpt-5.6-luna"
+python -m pip install -r requirements.txt
+python run_pipeline.py --mode llm
+```
+
+The key must be visible to the same Python process; setting it in another
+terminal, or using an uninitialized `$key` variable, results in
+`LLM mode requires OPENAI_API_KEY`. Clear it after the run with
+`Remove-Item Env:OPENAI_API_KEY` and `Remove-Item Env:OPENAI_MODEL`. The
 offline mode is explicitly labelled `offline-heuristic-v1` and is intended for
 QA and pilot work, not as a substitute for the publication extraction model.
+
+The review merge accepts the annotated `output/manual_review_queue.csv` and
+preserves reviewer decisions across reruns. Multiple component modalities are
+kept in `linkage_modalities` and receive the headline primary code
+`MULTI_MODALITY_COMBINATION`; `LINKED_MICRODATA` means inclusion of unit-level
+information in one census from the other.
 
 Stages write text, section maps, candidate passages, and extracted records to
 `interim/`. Final CSV/XLSX outputs, QA reports, the manual review queue, and a
@@ -23,7 +52,7 @@ data and vanilla JavaScript/CSS, so it does not require a server or internet
 connection.
 
 The language reference is sourced by `src/03_build_language_reference.py` from
-a pinned `mledoze/countries` commit's `languages` field and is marked
-`PENDING_FAO_ESS` until FAO validation. The source modality note was not present in the supplied
+the confirmed `reference/country_official_languages_UN.csv` snapshot supplied
+for this review. The source modality note was not present in the supplied
 repository; its vocabulary is reproduced in `reference/vocabularies.yaml` from
 the task specification and this is recorded in QA.
