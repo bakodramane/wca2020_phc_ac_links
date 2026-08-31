@@ -1,1 +1,5 @@
 ﻿source_file,violation_type,details
+MR_Japan_2020.docx,manual_evidence_quote,by_country quote is not verbatim in source text
+MR_USA_2022.docx,manual_evidence_quote,by_country quote is not verbatim in source text
+MR_Cambodia_2023.docx,manual_evidence_missing,by_country quote is missing
+MR_Portugal_2019.docx,manual_evidence_missing,by_country quote is missing

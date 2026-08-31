@@ -26,7 +26,7 @@ Countries covered: 93.
 | MULTI_MODALITY_COMBINATION | 9 |
 
 `NOT_REPORTED` (12) and `NO_LINKAGE` (46) are kept distinct: the former is source silence, while the latter requires an explicit denial of relationship/linkage.
-Manual review decisions applied: 26; evidence follow-up flags: 2.
+Country-level manual checks applied: 93; evidence follow-up flags: 4.
 
 ## Confidence
 
@@ -60,11 +60,15 @@ Low-confidence records: 26.
 
 ## QA violations
 
-Quarantined/flagged violations: 0.
+Quarantined/flagged violations: 4.
 
 ## Open blockers and review rules
 
-- FAO ESS validation of the official-language reference is required before publishing language-based counts.
+- The official-language reference is user-confirmed and is used for language fields and counts.
 - Human review queue includes low-confidence, `NOT_REPORTED`, and QA-flagged records.
 - Country selection retains the AC MR closest to 2020; if no AC MR exists, the available MR is retained.
 - The corpus scan found no French-language MR and no PDF MR, so those requested pilot strata could not be supplied.
+
+## Country-level manual review
+
+The `by_country` sheet in `ac_phc_linkage.xlsx` was treated as the authoritative manually checked country summary and propagated to the dependent CSV and row-level selected records. Non-verbatim manual evidence quotes remain flagged in `qa_violations.csv` for reviewer resolution.
