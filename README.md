@@ -5,6 +5,12 @@ coordination or linkage modality between agricultural censuses (ACs) and
 population and housing censuses (PHCs) from Agricultural Census Metadata
 Reviews.
 
+## Scope and intended use
+
+Designed for census methodologists, researchers and statistical offices examining census coordination across countries. The pipeline combines document extraction, structured coding, evidence tracking, quality checks and human review. Outputs are working analytical products; do not treat automated classifications as official findings without validation. Use only source documents you are authorised to process and share. LLM mode sends selected content to an external API; offline mode is a separate heuristic pilot, not equivalent to LLM extraction.
+
+## Run the pipeline
+
 Run the full offline, deterministic pilot/extraction with:
 
 ```text
@@ -56,3 +62,10 @@ the confirmed `reference/country_official_languages_UN.csv` snapshot supplied
 for this review. The source modality note was not present in the supplied
 repository; its vocabulary is reproduced in `reference/vocabularies.yaml` from
 the task specification and this is recorded in QA.
+
+## Documentation and reuse
+
+- [Controlled vocabularies](reference/vocabularies.yaml) describe the coding categories.
+- The historical implementation brief is in [.github/prompts/](.github/prompts/); the runtime extraction template remains in `src/prompts/`.
+- Report reproducible problems via [GitHub Issues](https://github.com/bakodramane/wca2020_phc_ac_links/issues), without attaching confidential source material.
+- No repository-level licence is currently supplied. Public visibility alone does not grant permission to reuse or redistribute code, source documents or analytical outputs; confirm applicable rights with the maintainer and source publishers.
