@@ -66,6 +66,6 @@ the task specification and this is recorded in QA.
 ## Documentation and reuse
 
 - [Controlled vocabularies](reference/vocabularies.yaml) describe the coding categories.
-- The historical implementation brief is in [.github/prompts/](.github/prompts/); the runtime extraction template remains in `src/prompts/`.
+- The runtime extraction template is in `src/prompts/`.
 - Report reproducible problems via [GitHub Issues](https://github.com/bakodramane/wca2020_phc_ac_links/issues), without attaching confidential source material.
 - No repository-level licence is currently supplied. Public visibility alone does not grant permission to reuse or redistribute code, source documents or analytical outputs; confirm applicable rights with the maintainer and source publishers.
